@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#042f2e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Viewfinder corners -->
+  <g stroke="url(#accent)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M108 184 V120 A24 24 0 0 1 132 96 H196"/>
+    <path d="M316 96 H380 A24 24 0 0 1 404 120 V184"/>
+    <path d="M404 328 V392 A24 24 0 0 1 380 416 H316"/>
+    <path d="M196 416 H132 A24 24 0 0 1 108 392 V328"/>
+  </g>
+  <!-- Center ruler bar -->
+  <rect x="136" y="216" width="240" height="80" rx="16" fill="#0f172a" stroke="#2dd4bf" stroke-width="10"/>
+  <g stroke="#5eead4" stroke-width="8" stroke-linecap="round">
+    <line x1="172" y1="216" x2="172" y2="250"/>
+    <line x1="204" y1="216" x2="204" y2="238"/>
+    <line x1="236" y1="216" x2="236" y2="250"/>
+    <line x1="268" y1="216" x2="268" y2="238"/>
+    <line x1="300" y1="216" x2="300" y2="250"/>
+    <line x1="332" y1="216" x2="332" y2="238"/>
+  </g>
+  <!-- Precision target dot -->
+  <circle cx="256" cy="284" r="5" fill="#38bdf8"/>
+</svg>

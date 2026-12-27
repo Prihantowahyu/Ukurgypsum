@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="Aplikasi pengukur benda otomatis melalui kamera HP dengan koreksi perspektif dan presisi sesuai ukuran nyata.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>UkurPresisi — Pengukur Benda Kamera Otomatis</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== VIEW 1: CAMERA ==================== -->
+    <section id="view-camera" class="view active" aria-label="Kamera">
+      <video id="camera-video" autoplay playsinline muted></video>
+      <canvas id="capture-canvas" hidden></canvas>
+
+      <!-- Subtle viewfinder grid -->
+      <div class="camera-grid" aria-hidden="true">
+        <div class="grid-line h1"></div>
+        <div class="grid-line h2"></div>
+        <div class="grid-line v1"></div>
+        <div class="grid-line v2"></div>
+      </div>
+
+      <!-- Level bubble indicator (Gyroscope / Accelerometer) -->
+      <div id="level-indicator" class="level-indicator" aria-live="polite">
+        <div class="level-ring">
+          <div class="level-cross-h"></div>
+          <div class="level-cross-v"></div>
+          <div id="level-bubble" class="level-bubble"></div>
+        </div>
+        <span id="level-text">Sejajarkan HP datar</span>
+      </div>
+
+      <!-- Top Header Overlay -->
+      <header class="top-bar camera-top-bar">
+        <div class="brand">
+          <img src="./icon.svg" alt="" class="brand-icon">
+          <div>
+            <h1>UkurPresisi</h1>
+            <span class="subtitle">Kalibrasi Perspektif 2D</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="btn-torch" class="icon-btn" title="Senter / Flash" aria-label="Senter" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </button>
+          <button id="btn-switch-cam" class="icon-btn" title="Ganti Kamera" aria-label="Ganti Kamera" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-3l-2-3H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0z"/></svg>
+          </button>
+          <button id="btn-open-history-cam" class="icon-btn" title="Riwayat" aria-label="Riwayat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          </button>
+          <button id="btn-open-help" class="icon-btn" title="Panduan" aria-label="Panduan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Reference reminder pill + quick mode bar -->
+      <div class="camera-mode-bar">
+        <button id="btn-mode-ar" class="mode-pill" hidden>
+          <span class="dot dot-ar"></span> AR Langsung
+        </button>
+        <button id="btn-mode-fov" class="mode-pill active" title="Ukur langsung tanpa kartu menggunakan jarak & FOV kamera">
+          <span class="dot"></span> Tanpa Kartu (FOV)
+        </button>
+        <button id="btn-mode-card" class="mode-pill" title="Kalibrasi homografi super presisi dengan e-KTP/A4">
+          <span class="dot dot-blue"></span> Presisi Kartu
+        </button>
+      </div>
+
+      <!-- Quick distance bar for markerless FOV mode -->
+      <div id="fov-distance-bar" class="fov-distance-bar">
+        <label for="fov-distance-range">Jarak ke benda: <strong id="fov-distance-val">100 cm</strong></label>
+        <input id="fov-distance-range" type="range" min="20" max="500" step="5" value="100">
+        <span class="fov-hint">Tanpa alat bantu • Arahkan kamera tegak lurus</span>
+      </div>
+
+      <!-- Reference reminder pill (Card mode) -->
+      <div id="card-hint-pill" class="camera-hint-pill" hidden>
+        <span class="dot"></span>
+        <span>Letakkan <strong>e-KTP / ATM</strong> di samping benda lalu foto sejajar dari atas</span>
+      </div>
+
+      <!-- Fallback card when camera unavailable -->
+      <div id="camera-fallback" class="camera-fallback" hidden>
+        <div class="fallback-card">
+          <div class="fallback-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <h2>Kamera Tidak Aktif</h2>
+          <p id="camera-fallback-msg">Izinkan akses kamera atau unggah foto untuk langsung mengukur benda dengan presisi nyata.</p>
+          <div class="fallback-btns">
+            <button id="btn-retry-cam" class="btn btn-ghost">Aktifkan Kamera</button>
+            <button id="btn-upload-fallback" class="btn btn-primary">Unggah Foto</button>
+            <button id="btn-demo-fallback" class="btn btn-secondary">Coba Foto Contoh</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Camera Controls -->
+      <footer class="camera-controls">
+        <button id="btn-upload" class="cam-side-btn" title="Unggah Foto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <span>Galeri</span>
+        </button>
+
+        <button id="btn-shutter" class="shutter-btn" aria-label="Ambil Foto">
+          <span class="shutter-inner"></span>
+        </button>
+
+        <button id="btn-demo" class="cam-side-btn" title="Coba Foto Contoh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          <span>Contoh</span>
+        </button>
+      </footer>
+
+      <input id="file-input" type="file" accept="image/*" hidden>
+    </section>
+
+    <!-- ==================== VIEW 2: WORKSPACE ==================== -->
+    <section id="view-workspace" class="view" aria-label="Area Pengukuran">
+      <header class="top-bar workspace-top-bar">
+        <button id="btn-back-cam" class="icon-btn" title="Kembali ke Kamera" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+
+        <div class="step-pills">
+          <button id="step-pill-1" class="step-pill active">1. Kalibrasi</button>
+          <span class="step-sep">›</span>
+          <button id="step-pill-2" class="step-pill" disabled>2. Ukur</button>
+        </div>
+
+        <select id="unit-select" class="unit-select" aria-label="Satuan Ukur">
+          <option value="mm">mm</option>
+          <option value="cm" selected>cm</option>
+          <option value="in">inci</option>
+        </select>
+      </header>
+
+      <!-- Main interactive canvas -->
+      <main id="canvas-stage" class="canvas-stage">
+        <canvas id="work-canvas"></canvas>
+
+        <!-- Status badge -->
+        <div id="status-badge" class="status-badge" hidden></div>
+
+        <!-- Magnifying Loupe when dragging handles -->
+        <div id="loupe" class="loupe" hidden>
+          <canvas id="loupe-canvas" width="136" height="136"></canvas>
+          <div class="loupe-crosshair"></div>
+        </div>
+      </main>
+
+      <!-- Bottom Sheet Step 1: Calibration -->
+      <div id="panel-calibrate" class="bottom-panel">
+        <div class="panel-row presets-row">
+          <span class="row-label">Benda Acuan:</span>
+          <div class="chip-group">
+            <button class="chip active" data-preset="idcard">e-KTP / ATM</button>
+            <button class="chip" data-preset="a4">Kertas A4</button>
+            <button class="chip" data-preset="custom">Kustom</button>
+          </div>
+        </div>
+
+        <div id="custom-ref-row" class="panel-row custom-ref-row" hidden>
+          <label>
+            Panjang (mm)
+            <input id="custom-w" type="number" min="5" max="2000" step="0.1" value="85.6">
+          </label>
+          <label>
+            Lebar (mm)
+            <input id="custom-h" type="number" min="5" max="2000" step="0.1" value="54.0">
+          </label>
+        </div>
+
+        <p id="calibrate-tip" class="panel-tip">
+          Geser <strong>4 titik biru</strong> tepat ke keempat sudut benda acuan agar perspektif dikoreksi otomatis.
+        </p>
+
+        <div class="panel-actions">
+          <button id="btn-autodetect-ref" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+            Deteksi Acuan
+          </button>
+          <button id="btn-apply-calibration" class="btn btn-primary">
+            Luruskan &amp; Ukur →
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Sheet Step 2: Measurement -->
+      <div id="panel-measure" class="bottom-panel" hidden>
+        <!-- Markerless FOV adjustment bar (visible when calibrated via FOV mode) -->
+        <div id="ws-fov-bar" class="panel-row sensitivity-row" hidden>
+          <span class="row-label">Jarak: <strong id="ws-fov-dist-label">100 cm</strong></span>
+          <input id="ws-fov-dist-slider" type="range" min="20" max="500" step="5" value="100">
+          <button id="btn-ws-recalc-fov" class="btn-mini">Terapkan</button>
+        </div>
+
+        <div class="panel-row tools-row">
+          <div class="segmented">
+            <button id="tool-auto" class="seg-btn active">Otomatis</button>
+            <button id="tool-ruler" class="seg-btn">Penggaris</button>
+          </div>
+          <button id="btn-toggle-view" class="chip chip-toggle active" title="Beralih antara tampilan lurus dan foto asli">
+            Tampilan Lurus
+          </button>
+        </div>
+
+        <!-- Sensitivity slider for Auto Detect -->
+        <div id="auto-controls" class="panel-row sensitivity-row">
+          <span class="row-label">Sensitivitas:</span>
+          <input id="sensitivity-slider" type="range" min="10" max="90" value="50">
+          <button id="btn-rerun-detect" class="btn-mini">Pindai Ulang</button>
+        </div>
+
+        <!-- Ruler controls -->
+        <div id="ruler-controls" class="panel-row sensitivity-row" hidden>
+          <span class="row-label">Ketuk &amp; seret di layar untuk mengukur jarak</span>
+          <button id="btn-undo-ruler" class="btn-mini">Hapus Terakhir</button>
+        </div>
+
+        <!-- Measurement results strip -->
+        <div id="results-strip" class="results-strip" aria-live="polite"></div>
+
+        <div class="panel-actions measure-actions">
+          <button id="btn-save-history" class="btn btn-ghost">Simpan</button>
+          <button id="btn-export-png" class="btn btn-secondary">Unduh PNG</button>
+          <button id="btn-open-history-ws" class="btn btn-ghost icon-only" title="Riwayat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: WEBXR AR DIRECT ==================== -->
+    <section id="view-ar" class="view" aria-label="Pengukuran AR Langsung">
+      <div id="ar-overlay" class="ar-overlay">
+        <header class="top-bar camera-top-bar">
+          <button id="btn-exit-ar" class="icon-btn" title="Tutup AR" aria-label="Tutup AR">✕</button>
+          <div id="ar-status-pill" class="status-badge good" style="position:static;transform:none;">
+            Arahkan kamera ke bidang / gypsum
+          </div>
+          <button id="btn-ar-undo" class="icon-btn" title="Hapus Titik Terakhir" aria-label="Undo">↶</button>
+        </header>
+
+        <div id="ar-reticle-hint" class="ar-reticle-hint">
+          Gerakkan HP pelan hingga bidang terdeteksi, lalu ketuk <strong>Tandai Titik</strong>
+        </div>
+
+        <div id="ar-readout" class="ar-readout">
+          <div class="ar-readout-main" id="ar-distance-val">0.0 cm</div>
+          <div class="ar-readout-sub" id="ar-points-info">0 titik • Total & Luas tampil setelah 2+ titik</div>
+        </div>
+
+        <div class="ar-actions">
+          <button id="btn-ar-clear" class="btn btn-ghost">Reset</button>
+          <button id="btn-ar-add-point" class="btn btn-primary">+ Tandai Titik</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODAL: HISTORY ==================== -->
+    <div id="modal-history" class="modal" hidden>
+      <div class="modal-backdrop" data-close="modal-history"></div>
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3>Riwayat Pengukuran</h3>
+          <div class="modal-header-actions">
+            <button id="btn-export-csv" class="btn-mini">CSV</button>
+            <button id="btn-clear-history" class="btn-mini danger">Hapus Semua</button>
+            <button class="icon-btn" data-close="modal-history" aria-label="Tutup">✕</button>
+          </div>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: HELP ==================== -->
+    <div id="modal-help" class="modal" hidden>
+      <div class="modal-backdrop" data-close="modal-help"></div>
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3>Cara Mendapat Hasil Presisi</h3>
+          <button class="icon-btn" data-close="modal-help" aria-label="Tutup">✕</button>
+        </div>
+        <div class="help-body">
+          <div class="help-step">
+            <span class="help-num">1</span>
+            <div>
+              <strong>Letakkan Benda Acuan Sejajar</strong>
+              <p>Taruh kartu <strong>e-KTP / ATM</strong> (85,6 × 54,0 mm) atau kertas <strong>A4</strong> di permukaan yang sama tepat di samping benda yang akan diukur.</p>
+            </div>
+          </div>
+          <div class="help-step">
+            <span class="help-num">2</span>
+            <div>
+              <strong>Foto Dari Atas (Datar)</strong>
+              <p>Gunakan indikator gelembung di layar kamera hingga hijau. Kontras warna latar belakang (mis. meja polos) membuat deteksi otomatis jauh lebih akurat.</p>
+            </div>
+          </div>
+          <div class="help-step">
+            <span class="help-num">3</span>
+            <div>
+              <strong>Paskan 4 Sudut Kalibrasi</strong>
+              <p>Gunakan kaca pembesar (loupe) saat menggeser titik biru agar tepat di sudut kartu. Sistem akan menghitung matriks homografi untuk mengoreksi kemiringan kamera.</p>
+            </div>
+          </div>
+          <div class="help-note">
+            Akurasi terbaik (±0.3 – 1.0 mm) tercapai pada benda datar yang berada satu bidang dengan kartu acuan. Untuk benda tinggi/3D, gunakan foto tegak lurus tepat di atas permukaan atas benda.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast" hidden></div>
+  </div>
+
+  <script src="./cv-engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

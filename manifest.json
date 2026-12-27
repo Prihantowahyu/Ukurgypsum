@@ -1,0 +1,18 @@
+{
+  "name": "UkurPresisi — Pengukur Benda Kamera Otomatis",
+  "short_name": "UkurPresisi",
+  "description": "Aplikasi pengukur benda otomatis melalui kamera HP dengan koreksi perspektif dan presisi ukuran nyata.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090e1a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
