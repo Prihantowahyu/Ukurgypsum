@@ -29,6 +29,16 @@ input,select,button{font-size:16px;height:44px;border:1px solid #aaa;border-radi
 #galeri img{width:31%;border-radius:6px}
 .utama{background:#146c43;color:#fff;border-color:#146c43;font-weight:700;margin-bottom:6px}
 #pesan{color:#a14000;font-size:14px;margin-bottom:6px}
+.baris input{font-size:20px;font-weight:700;border-color:#666}
+.baris input::placeholder{font-size:15px;font-weight:400;color:#555}
+.baris b{font-size:16px}
+.baris button{flex:none;width:36px;padding:0;color:#a11;border-color:#a11;font-weight:700}
+#total{font-size:28px;font-weight:800;text-align:center;background:#fff;border:2px solid #146c43;border-radius:10px;padding:8px;margin-top:8px}
+.bawah{position:sticky;bottom:0;background:#f2f3f5;padding:8px 0;margin-top:6px;border-top:1px solid #ccc}
+.bawah .utama{height:54px;font-size:18px;margin:0}
+.utama.yakin{background:#b45309;border-color:#b45309}
+input.salah,.kamera.salah{border:3px solid #d11}
+#judul{font-size:13px;font-weight:700;margin-bottom:4px}
 </style></head><body><main>
 <h1>Laporan Pasang Gypsum</h1>
 <label class="penuh" id="kotakNomor">Nomor WA Bos (cukup sekali)<input id="nomor" type="tel" placeholder="contoh: 081234567890"></label>
@@ -37,14 +47,15 @@ input,select,button{font-size:16px;height:44px;border:1px solid #aaa;border-radi
 <label class="penuh">Tempat kerja<input id="tempat" placeholder="contoh: Rumah Pak Budi, Sawojajar"></label>
 <div style="margin-bottom:6px"><select id="jenis" aria-label="Pekerjaan"><option value="list">List (meter)</option><option value="plafon">Plafon (m²)</option><option value="lain">Lainnya (isi sendiri)</option></select></div>
 <div class="dua" id="kotakLain" hidden><input id="namaLain" placeholder="contoh: Profil lampu" aria-label="Nama pekerjaan lainnya"><select id="satuanLain" aria-label="Satuan"><option value="m">meter</option><option value="m2">m²</option><option value="buah">buah</option></select></div>
+<div id="judul"></div>
 <div id="daftar"></div>
-<div class="dua"><button type="button" id="tambah"></button><button type="button" id="hapus">− Hapus</button></div>
+<button type="button" id="tambah" style="margin-bottom:0"></button>
+<div id="total"></div>
 <div id="pratinjau" aria-live="polite"></div>
 <div id="galeri"></div>
-<div id="pesan" aria-live="polite"></div>
-<button type="button" class="utama" id="kirim">Kirim laporan + foto</button>
 <button type="button" id="baru">Laporan baru</button>
 <button type="button" id="pasang" style="margin-top:6px" hidden>📲 Pasang di HP</button>
+<div class="bawah"><div id="pesan" aria-live="polite"></div><button type="button" class="utama" id="kirim">Kirim laporan + foto</button></div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -73,20 +84,20 @@ const pekerjaan = () => $('jenis').value === 'list' ? 'List gypsum' : $('jenis')
 const ukuran = r => mode() === 'buah' ? (Number(r[0]) || 0) + ' buah' : angka(panjang(r[0], r[1])) + (mode() === 'm2' ? ' x ' + angka(panjang(r[2], r[3])) : '') + ' m';
 
 function hitungan() {
-  const j = $('jenis').value, u = mode(), rincian = [], salah = [];
+  const j = $('jenis').value, u = mode(), rincian = [], salah = [], rusak = [];
   let jumlah = 0;
   data[j].forEach((r, i) => {
     const pakai = r.slice(0, u === 'm2' ? 4 : u === 'm' ? 2 : 1);
-    if (pakai.every(v => v === '')) return;
+    if (pakai.every(v => v === '')) { rusak.push(i); return; }
     const bulat = pakai.every(v => Number.isInteger(Number(v)) && Number(v) >= 0);
     const cmLebih = u !== 'buah' && (Number(r[1]) > 99 || (u === 'm2' && Number(r[3]) > 99));
     const q = u === 'buah' ? Number(r[0]) : u === 'm' ? panjang(r[0], r[1]) : Math.round(panjang(r[0], r[1]) * panjang(r[2], r[3]) * 100) / 100;
-    if (!bulat || cmLebih || !(q > 0)) salah.push('Cek baris ' + (i + 1) + ': angka bulat, cm 0-99, tidak boleh nol.');
+    if (!bulat || cmLebih || !(q > 0)) rusak.push(i), salah.push('Cek baris ' + (i + 1) + ': angka bulat, cm 0-99, tidak boleh nol.');
     jumlah += q;
     rincian.push((i + 1) + '. ' + ukuran(r) + (u === 'm2' ? ' = ' + angka(q) + ' m²' : ''));
   });
   jumlah = Math.round(jumlah * 100) / 100;
-  return { rincian, salah, total: u === 'buah' ? jumlah + ' buah' : angka(jumlah) + (u === 'm' ? ' m' : ' m²') };
+  return { rincian, salah, rusak, total: u === 'buah' ? jumlah + ' buah' : angka(jumlah) + (u === 'm' ? ' m' : ' m²') };
 }
 
 function teksLaporan(h) {
@@ -141,7 +152,10 @@ async function muatDraf() {
 
 function tampil() {
   yakin = false;
+  $('kirim').textContent = 'Kirim laporan + foto';
+  $('kirim').classList.remove('yakin');
   simpanDraf();
+  $('total').textContent = 'TOTAL: ' + hitungan().total;
   $('pratinjau').textContent = teksLaporan(hitungan()).replace(/\*/g, '');
   $('pesan').textContent = '';
   siapkanFoto();
@@ -152,6 +166,7 @@ function gambar() {
   const j = $('jenis').value, m = mode();
   $('kotakLain').hidden = j !== 'lain';
   $('tambah').textContent = m === 'm' ? '+ Sisi' : m === 'm2' ? '+ Bidang' : '+ Baris';
+  $('judul').textContent = m === 'm' ? 'Panjang tiap sisi: meter | cm' : m === 'm2' ? 'Panjang: m | cm  •  Lebar: m | cm' : 'Jumlah tiap baris';
   $('daftar').innerHTML = '';
   data[j].forEach((r, i) => {
     const baris = document.createElement('div');
@@ -184,6 +199,16 @@ function gambar() {
     };
     kamera.append(f);
     baris.append(kamera);
+    if (data[j].length > 1) {
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = '✕';
+      x.setAttribute('aria-label', 'Hapus baris ' + (i + 1));
+      x.onclick = () => {
+        if ((r.foto || r.some(v => v !== '')) && !confirm('Hapus baris ' + (i + 1) + ' beserta fotonya?')) return;
+        data[j].splice(i, 1); gambar();
+      };
+      baris.append(x);
+    }
     $('daftar').append(baris);
   });
   tampil();
@@ -257,17 +282,30 @@ $('satuanLain').onchange = gambar;
 $('namaLain').oninput = tampil;
 $('nama').oninput = tampil;
 $('tambah').onclick = () => { data[$('jenis').value].push(kosong()); gambar(); };
-$('hapus').onclick = () => { const a = data[$('jenis').value]; if (a.length < 2) return;
-  const r = a[a.length - 1];
-  if ((r.foto || r.some(v => v !== '')) && !confirm('Hapus baris ' + a.length + ' beserta fotonya?')) return;
-  a.pop(); gambar(); };
 $('baru').onclick = () => {
   if (!confirm('Hapus semua ukuran?')) return;
   data = { list: [kosong()], plafon: [kosong()], lain: [kosong()] };
   $('tempat').value = ''; $('lokasi').value = ''; gambar();
 };
+function tandai(h) {
+  document.querySelectorAll('.salah').forEach(x => x.classList.remove('salah'));
+  const merah = x => x.classList.add('salah');
+  if (!nomorSah()) { $('kotakNomor').hidden = false; $('ubah').hidden = true; merah($('nomor')); }
+  ['nama', 'tempat', 'lokasi'].forEach(i => { if (!$(i).value.trim()) merah($(i)); });
+  if ($('jenis').value === 'lain' && !$('namaLain').value.trim()) merah($('namaLain'));
+  const baris = data[$('jenis').value];
+  [...$('daftar').children].forEach((el, i) => {
+    el.querySelectorAll('input:not([type=file])').forEach(x => { if (h.rusak.includes(i) || x.matches(':invalid')) merah(x); });
+    if (!baris[i].foto) merah(el.querySelector('.kamera'));
+  });
+  const pertama = document.querySelector('.salah');
+  if (pertama) pertama.scrollIntoView({ block: 'center' });
+}
+addEventListener('input', e => e.target.classList.remove('salah'));
+
 $('kirim').onclick = async () => {
   const h = hitungan(), p = [...h.salah];
+  tandai(h);
   const baris = data[$('jenis').value];
   if (!nomorSah()) p.push('Isi nomor WA Bos.');
   const belum = baris.map((r, i) => r.foto ? 0 : i + 1).filter(Boolean);
@@ -277,7 +315,7 @@ $('kirim').onclick = async () => {
   if ($('jenis').value === 'lain' && !$('namaLain').value.trim()) p.push('Isi nama pekerjaan.');
   if (h.rincian.length !== baris.length) p.push('Lengkapi ukuran tiap baris.');
   if (belum.length) p.push('Foto belum ada di baris: ' + belum.join(', ') + '.');
-  if (p.length) { $('pesan').textContent = p.join(' '); return; }
+  if (p.length) { $('pesan').textContent = 'Lengkapi yang bergaris merah. ' + p[0]; return; }
   if (siap.length !== baris.length + 1) { $('pesan').textContent = 'Foto sedang disiapkan, tekan lagi.'; return; }
   if (document.querySelector('#daftar input:invalid')) { $('pesan').textContent = 'Ada angka yang salah ketik. Perbaiki dulu.'; return; }
   if (!yakin) {
@@ -285,7 +323,9 @@ $('kirim').onclick = async () => {
     const u = mode();
     const janggal = u !== 'buah' && baris.some(r => panjang(r[0], r[1]) > 30 || (u === 'm2' && panjang(r[2], r[3]) > 30));
     $('pesan').textContent = (janggal ? 'PERHATIAN: ada ukuran lebih dari 30 m. ' : '') +
-      'Cek: total ' + h.total + '. Pilih chat Bos +' + nomorWA() + '. Tekan tombol kirim sekali lagi.';
+      'Cek: total ' + h.total + '. Pilih chat Bos +' + nomorWA() + '.';
+    $('kirim').textContent = '✅ Ya, kirim sekarang';
+    $('kirim').classList.add('yakin');
     return;
   }
   const teks = teksLaporan(h);
