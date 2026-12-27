@@ -156,6 +156,10 @@
       val = mm / 10;
       dec = 2;
       u = 'cm';
+    } else if (state.unit === 'm') {
+      val = mm / 1000;
+      dec = 3;
+      u = 'm';
     } else if (state.unit === 'in') {
       val = mm / 25.4;
       dec = 2;
@@ -167,6 +171,7 @@
   function formatArea(mm2) {
     if (!Number.isFinite(mm2)) return '-';
     if (state.unit === 'cm') return `${(mm2 / 100).toFixed(1)} cm²`;
+    if (state.unit === 'm') return `${(mm2 / 1000000).toFixed(3)} m²`;
     if (state.unit === 'in') return `${(mm2 / 645.16).toFixed(2)} in²`;
     return `${Math.round(mm2)} mm²`;
   }
@@ -1203,6 +1208,11 @@
     return 0.5 * Math.hypot(sx, sy, sz);
   }
 
+  function formatDistanceCmLabel(cm) {
+    if (cm >= 100) return `${cm} cm (${(cm / 100).toFixed(2)} m)`;
+    return `${cm} cm`;
+  }
+
   function updateArReadout() {
     const pts = arState.points;
     let totalM = 0;
@@ -1214,13 +1224,13 @@
       liveM = arDist3(pts[pts.length - 1], arState.latestHitPose);
     }
     const displayM = pts.length === 0 ? 0 : (arState.latestHitPose ? liveM : totalM);
-    els.arDistanceVal.textContent = `${(displayM * 100).toFixed(1)} cm`;
+    els.arDistanceVal.textContent = formatLen(displayM * 1000);
 
     const areaM2 = computeArPolygonArea(pts);
     if (pts.length >= 3) {
-      els.arPointsInfo.textContent = `${pts.length} titik • Total ${(totalM * 100).toFixed(1)} cm • Luas ${areaM2.toFixed(2)} m²`;
+      els.arPointsInfo.textContent = `${pts.length} titik • Total ${formatLen(totalM * 1000)} • Luas ${areaM2.toFixed(2)} m²`;
     } else if (pts.length === 2) {
-      els.arPointsInfo.textContent = `2 titik • Panjang ${(totalM * 100).toFixed(1)} cm`;
+      els.arPointsInfo.textContent = `2 titik • Panjang ${formatLen(totalM * 1000)}`;
     } else {
       els.arPointsInfo.textContent = `${pts.length} titik • Tandai minimal 2 titik`;
     }
@@ -1298,11 +1308,11 @@
     });
     els.fovDistanceRange.addEventListener('input', (e) => {
       state.fovDistanceCm = Number(e.target.value);
-      els.fovDistanceVal.textContent = `${state.fovDistanceCm} cm`;
+      els.fovDistanceVal.textContent = formatDistanceCmLabel(state.fovDistanceCm);
     });
     els.wsFovDistSlider.addEventListener('input', (e) => {
       state.fovDistanceCm = Number(e.target.value);
-      els.wsFovDistLabel.textContent = `${state.fovDistanceCm} cm`;
+      els.wsFovDistLabel.textContent = formatDistanceCmLabel(state.fovDistanceCm);
     });
     els.btnWsRecalcFov.addEventListener('click', () => {
       if (!state.sourceCanvas || state.calMode !== 'fov') return;

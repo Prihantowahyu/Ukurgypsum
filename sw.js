@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukurpresisi-v2';
+const CACHE_NAME = 'ukurpresisi-v3';
 const ASSETS = [
   './',
   './index.html',
