@@ -77,8 +77,8 @@
 
       <!-- Quick distance bar for markerless FOV mode -->
       <div id="fov-distance-bar" class="fov-distance-bar">
-        <label for="fov-distance-range">Jarak ke benda: <strong id="fov-distance-val">100 cm</strong></label>
-        <input id="fov-distance-range" type="range" min="20" max="500" step="5" value="100">
+        <label for="fov-distance-range">Jarak ke benda: <strong id="fov-distance-val">150 cm (1.50 m)</strong></label>
+        <input id="fov-distance-range" type="range" min="20" max="500" step="5" value="150">
         <span class="fov-hint">Tanpa alat bantu • Arahkan kamera tegak lurus</span>
       </div>
 
@@ -139,8 +139,8 @@
 
         <select id="unit-select" class="unit-select" aria-label="Satuan Ukur">
           <option value="mm">mm</option>
-          <option value="cm" selected>cm</option>
-          <option value="m">m</option>
+          <option value="cm">cm</option>
+          <option value="m" selected>m</option>
           <option value="in">inci</option>
         </select>
       </header>
@@ -162,10 +162,13 @@
       <!-- Bottom Sheet Step 1: Calibration -->
       <div id="panel-calibrate" class="bottom-panel">
         <div class="panel-row presets-row">
-          <span class="row-label">Benda Acuan:</span>
+          <span class="row-label">Acuan:</span>
           <div class="chip-group">
-            <button class="chip active" data-preset="idcard">e-KTP / ATM</button>
-            <button class="chip" data-preset="a4">Kertas A4</button>
+            <button class="chip active" data-preset="gypsum">Gypsum 120×240</button>
+            <button class="chip" data-preset="tile60">Keramik 60×60</button>
+            <button class="chip" data-preset="switch">Saklar 8,6</button>
+            <button class="chip" data-preset="idcard">e-KTP/ATM</button>
+            <button class="chip" data-preset="a4">A4</button>
             <button class="chip" data-preset="custom">Kustom</button>
           </div>
         </div>

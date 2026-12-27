@@ -5,22 +5,27 @@
   'use strict';
 
   const PRESETS = {
+    gypsum: { label: 'Gypsum 120×240', w: 2400.0, h: 1200.0 },
+    tile60: { label: 'Keramik 60×60', w: 600.0, h: 600.0 },
+    switch: { label: 'Saklar 8,6×8,6', w: 86.0, h: 86.0 },
     idcard: { label: 'e-KTP / ATM', w: 85.6, h: 53.98 },
     a4: { label: 'Kertas A4', w: 210.0, h: 297.0 },
-    custom: { label: 'Kustom', w: 85.6, h: 54.0 }
+    custom: { label: 'Kustom', w: 1200.0, h: 600.0 }
   };
+
+  const GYPSUM_SHEET_M2 = 1.2 * 2.4; // 2.88 m² per lembar standar
 
   const HISTORY_KEY = 'ukurpresisi_history_v1';
 
   const state = {
     view: 'camera', // 'camera' | 'workspace' | 'ar'
-    cameraMode: 'fov', // 'fov' (no card) | 'card' (e-KTP/A4)
+    cameraMode: 'fov', // 'fov' (no card) | 'card' (e-KTP/A4/gypsum)
     fovDeg: 65, // typical rear phone main lens horizontal FOV
-    fovDistanceCm: 100,
+    fovDistanceCm: 150,
     calMode: 'card', // 'card' | 'fov' (used by workspace step 2)
     step: 1, // 1 = calibrate, 2 = measure
-    unit: 'cm', // 'mm' | 'cm' | 'in'
-    preset: 'idcard',
+    unit: 'm', // 'mm' | 'cm' | 'm' | 'in'
+    preset: 'gypsum',
     facingMode: 'environment',
     stream: null,
     torchOn: false,
@@ -915,6 +920,8 @@
 
     const items = [];
     for (const obj of state.detectedObjects) {
+      const areaM2 = obj.areaMm2 / 1000000;
+      const sheets = areaM2 >= 0.3 ? Math.ceil(areaM2 / GYPSUM_SHEET_M2) : 0;
       items.push({
         type: 'obj',
         id: obj.id,
@@ -922,7 +929,7 @@
         main: obj.isCircle
           ? `Ø ${formatLen(obj.diameterMm)}`
           : `${formatLen(obj.lengthMm, false)} × ${formatLen(obj.widthMm)}`,
-        sub: `Luas ${formatArea(obj.areaMm2)}`,
+        sub: sheets > 0 ? `${formatArea(obj.areaMm2)} (~${sheets} lbr gypsum)` : `Luas ${formatArea(obj.areaMm2)}`,
         selected: obj.id === state.selectedObjId
       });
     }
@@ -1228,7 +1235,8 @@
 
     const areaM2 = computeArPolygonArea(pts);
     if (pts.length >= 3) {
-      els.arPointsInfo.textContent = `${pts.length} titik • Total ${formatLen(totalM * 1000)} • Luas ${areaM2.toFixed(2)} m²`;
+      const sheets = Math.max(1, Math.ceil(areaM2 / GYPSUM_SHEET_M2));
+      els.arPointsInfo.textContent = `${pts.length} titik • Total ${formatLen(totalM * 1000)} • Luas ${areaM2.toFixed(2)} m² (~${sheets} lbr)`;
     } else if (pts.length === 2) {
       els.arPointsInfo.textContent = `2 titik • Panjang ${formatLen(totalM * 1000)}`;
     } else {
