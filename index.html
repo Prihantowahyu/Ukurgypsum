@@ -190,7 +190,7 @@ function gambar() {
     kamera.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
     if (r.foto) { r.url = r.url || URL.createObjectURL(r.foto); kamera.style.backgroundImage = 'url(' + r.url + ')'; }
     const f = document.createElement('input');
-    f.type = 'file'; f.accept = 'image/*';
+    f.type = 'file'; f.accept = 'image/*'; f.setAttribute('capture', 'environment');
     f.setAttribute('aria-label', 'Foto baris ' + (i + 1));
     f.onchange = async () => {
       if (!f.files[0]) return;
@@ -334,7 +334,7 @@ $('kirim').onclick = async () => {
     location.href = 'https://wa.me/' + nomorWA() + '?text=' + encodeURIComponent(teks);
     return;
   }
-  try { await navigator.share({ files: siap, text: teks }); }
+  try { await navigator.share({ files: siap }); }
   catch (e) { if (e.name !== 'AbortError') $('pesan').textContent = 'Gagal mengirim. Coba lagi.'; }
 };
 try { $('nomor').value = localStorage.getItem('nomorBos') || ''; } catch (e) {}
